@@ -29,4 +29,21 @@ bool IsBonusContentLevel(int content_id_0idx) {
     }
 }
 
+bool IsBossContentLevel(int content_id_0idx) {
+    switch (content_id_0idx + 1) {
+        case 45: case 48: case 51: case 57: case 60:
+            return true;
+        default:
+            return false;
+    }
+}
+
+int CurrentSlot() {
+    const uintptr_t obj = static_cast<uintptr_t>(g_level_obj);
+    if (!obj) {
+        return -1;
+    }
+    return *reinterpret_cast<volatile int32_t*>(obj + 0x28);  // level_guard OFFSET_LEVEL_ID
+}
+
 }  // namespace state

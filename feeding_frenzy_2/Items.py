@@ -50,7 +50,7 @@ POWERUP_ITEM_DATA = (
     ("Power-up: Lure",          _U),
     ("Power-up: Light",         _P),
     ("Power-up: Time",          _P),
-    ("Power-up: Shrink Shroom", _U),
+    ("Power-up: Shrink Shroom", _P),  # needed to beat bosses
     ("Power-up: Starfish",      _U),  # both the plain star bubble and the mermaid's star
     ("Power-up: 1-Up",          _U),  # the in-level 1-Up bubble
 )

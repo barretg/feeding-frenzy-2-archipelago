@@ -35,6 +35,13 @@ int ContentLevel(int slot);
 // 36, 41, 45, 48, 51, 54, 57, 60.
 bool IsBonusContentLevel(int content_id_0idx);
 
+// Boss fights (bonus11/12/13/15/16 in the stage manifest, boss="true" in their stage XML):
+// 1-indexed content ids 45, 48, 51, 57, 60. Mirrors __init__.py's BOSS_LEVEL_IDS.
+bool IsBossContentLevel(int content_id_0idx);
+
+// Map slot (0-indexed) of the level currently loaded, or -1 before the first level init.
+int CurrentSlot();
+
 // Echo suppression for DeathLink: a death triggered by an incoming DEATH_LINK_TRIGGER
 // (hooks/deathlink.cpp) causes the same lives-decrease the poll loop
 // (hooks/level_guard.cpp) would otherwise report as a *new*, locally-caused DeathLink —

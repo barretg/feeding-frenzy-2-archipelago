@@ -26,6 +26,11 @@ DASH_REQUIRED_LEVEL_ID = 57
 # Only in logic with Power-up-sanity on.
 LIGHT_REQUIRED_LEVEL_IDS = (16, 17, 18, 19, 20, 51, 52, 53)
 
+# 0-indexed content levels that are boss fights (levels 45, 48, 51, 57, 60). The boss can
+# only be beaten with the Shrink Shroom power-up. Only in logic with Power-up-sanity on.
+# Mirrors state::IsBossContentLevel in native/ff2ap_hooks/state.cpp.
+BOSS_LEVEL_IDS = (44, 47, 50, 56, 59)
+
 
 # ── Launcher registration ─────────────────────────────────────────────────────
 
@@ -164,6 +169,10 @@ class FF2World(World):
         # slot from there on.
         light_slot = (min(content_to_slot[lvl] for lvl in LIGHT_REQUIRED_LEVEL_IDS)
                       if self.options.powerupsanity else len(content_to_slot))
+        # And for the Shrink Shroom: the earliest boss slot gates every slot from there on.
+        # The final boss is always at slot 59, so the goal always needs it.
+        shroom_slot = (min(content_to_slot[lvl] for lvl in BOSS_LEVEL_IDS)
+                       if self.options.powerupsanity else len(content_to_slot))
 
         # Final zone -> Goal (requires all 10 fish, plus Dash: the boss sits at slot 59,
         # which is always past the dash-gated level)
@@ -173,6 +182,8 @@ class FF2World(World):
                 state.has("Progressive Fish", self.player, PROGRESSIVE_FISH_COUNT)
                 and state.has("Dash", self.player)
                 and (light_slot >= len(content_to_slot) or state.has("Power-up: Light", self.player))
+                and (shroom_slot >= len(content_to_slot)
+                     or state.has("Power-up: Shrink Shroom", self.player))
         )
 
         for loc_name, loc_data in LOCATION_TABLE.items():
@@ -188,6 +199,8 @@ class FF2World(World):
                 required.append("Dash")
             if slot >= light_slot:
                 required.append("Power-up: Light")
+            if slot >= shroom_slot:
+                required.append("Power-up: Shrink Shroom")
             if required:
                 location.access_rule = lambda state, r=tuple(required): state.has_all(r, self.player)
 
@@ -209,6 +222,9 @@ class FF2World(World):
             "zone_boundaries": ZONE_BOUNDARIES,
             "powerupsanity":    bool(self.options.powerupsanity.value),
             "frenzsanity":      bool(self.options.frenzsanity.value),
+            # Marks seeds whose logic requires the Shrink Shroom for bosses. Older seeds
+            # lack it, and the client then lets the shroom through on boss levels.
+            "boss_shroom_logic": True,
         }
         if self.options.level_shuffle:
             data["level_shuffle"] = self.level_shuffle

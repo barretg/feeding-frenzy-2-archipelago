@@ -502,6 +502,8 @@ class FF2Context(CommonContext):
         # these options existed
         self.powerupsanity: bool = False
         self.frenzsanity:   bool = False
+        # seeds generated before boss levels required the Shrink Shroom in logic
+        self.legacy_boss_shroom: bool = False
 
         # native hook IPC (ff2ap_hooks.dll) — all game-memory access happens there now
         self._native_server:  Optional[asyncio.AbstractServer] = None
@@ -540,6 +542,7 @@ class FF2Context(CommonContext):
             self._death_link_amnesty = amnesty
             self.powerupsanity = bool(slot_data.get("powerupsanity", False))
             self.frenzsanity   = bool(slot_data.get("frenzsanity", False))
+            self.legacy_boss_shroom = not slot_data.get("boss_shroom_logic", False)
             self._push_powerup_state()
             shuffle = slot_data.get("level_shuffle")
             if shuffle:
@@ -640,6 +643,7 @@ class FF2Context(CommonContext):
                 writer.write(f"DASH_ENABLED {int(self.dash_received)}\n".encode())
                 writer.write(f"SUCK_ENABLED {int(self.suck_received)}\n".encode())
                 writer.write(f"POWERUPS_UNLOCKED {self._powerups_unlocked()}\n".encode())
+                writer.write(f"SHROOM_BOSS_FREE {int(self.legacy_boss_shroom)}\n".encode())
                 writer.write(f"FRENZY_LEVEL {self._frenzy_level()}\n".encode())
                 if self.level_shuffle:
                     writer.write((f"SHUFFLE {','.join(str(v) for v in self.level_shuffle[:60])}\n").encode())
@@ -764,6 +768,7 @@ class FF2Context(CommonContext):
 
     def _push_powerup_state(self) -> None:
         self._send_native(f"POWERUPS_UNLOCKED {self._powerups_unlocked()}")
+        self._send_native(f"SHROOM_BOSS_FREE {int(self.legacy_boss_shroom)}")
         self._send_native(f"FRENZY_LEVEL {self._frenzy_level()}")
 
     def _push_shuffle(self) -> None:
