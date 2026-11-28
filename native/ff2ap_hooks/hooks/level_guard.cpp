@@ -170,23 +170,6 @@ void PollLoop() {
     }
 }
 
-// "APPLY_1UP" — the only remaining on-demand game-state write that isn't the boundary
-// gate or DeathLink. Lives here (rather than a dedicated file) since it just reuses the
-// Read/Write helpers and g_level_obj already in scope.
-void HandleLine(const std::string& line) {
-    if (line != "APPLY_1UP") {
-        return;
-    }
-    const uintptr_t obj = static_cast<uintptr_t>(g_level_obj);
-    if (!obj) {
-        ipc::Log("1-Up: no level object yet, dropping");
-        return;
-    }
-    const int lives = Read(obj + OFFSET_LIVES) + 1;
-    Write(obj + OFFSET_LIVES, lives);
-    ipc::Log("1-Up applied, lives: " + std::to_string(lives));
-}
-
 }  // namespace
 
 bool InstallLevelGuard() {
@@ -199,7 +182,6 @@ bool InstallLevelGuard() {
     if (MH_EnableHook(target) != MH_OK) {
         return false;
     }
-    ipc::RegisterHandler(HandleLine);
     std::thread(PollLoop).detach();
     return true;
 }

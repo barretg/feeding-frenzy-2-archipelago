@@ -497,6 +497,11 @@ class FF2Context(CommonContext):
         self.suck_received:   bool = False
         self.frenzy_received: int  = 0
         self.powerups_mask:   int  = 0
+        # 1-Ups: total received, and how many the game has applied (data storage, so it
+        # survives restarts). None until the server answers, so nothing is granted twice.
+        self.one_ups_received: int           = 0
+        self.one_ups_applied:  Optional[int] = None
+        self._one_ups_key:     Optional[str] = None
 
         # slot options; False (vanilla) until Connected, and for seeds generated before
         # these options existed
@@ -544,6 +549,11 @@ class FF2Context(CommonContext):
             self.frenzsanity   = bool(slot_data.get("frenzsanity", False))
             self.legacy_boss_shroom = not slot_data.get("boss_shroom_logic", False)
             self._push_powerup_state()
+            key = f"ff2_one_ups_applied_{self.team}_{self.slot}"
+            if key != self._one_ups_key:
+                self._one_ups_key = key
+                self.one_ups_applied = None
+            Utils.async_start(self.send_msgs([{"cmd": "Get", "keys": [key]}]))
             shuffle = slot_data.get("level_shuffle")
             if shuffle:
                 self.level_shuffle = shuffle
@@ -558,15 +568,16 @@ class FF2Context(CommonContext):
                 self.suck_received = False
                 self.frenzy_received = 0
                 self.powerups_mask = 0
+                self.one_ups_received = 0
             for item in args["items"]:
                 item_id = item.item
                 if item_id == ITEM_PROGRESSIVE_FISH:
                     self.fish_received += 1
                     logger.info(f"[FF2] Received Progressive Fish ({self.fish_received} total)")
                 elif item_id == ITEM_1UP:
-                    logger.info("[FF2] Received 1-Up")
+                    self.one_ups_received += 1
                     if not is_full_resend:
-                        self._send_native("APPLY_1UP")
+                        logger.info("[FF2] Received 1-Up (applied once you're in a level)")
                 elif item_id == ITEM_DASH:
                     self.dash_received = True
                     logger.info("[FF2] Received Dash")
@@ -582,6 +593,16 @@ class FF2Context(CommonContext):
             self._push_allowed_max()
             self._push_ability_state()
             self._push_powerup_state()
+            self._push_one_ups()
+
+        elif cmd == "Retrieved":
+            if self._one_ups_key in args.get("keys", {}):
+                stored = int(args["keys"][self._one_ups_key] or 0)
+                local = self.one_ups_applied or 0
+                self.one_ups_applied = max(stored, local)
+                if local > stored:
+                    self._store_one_ups_applied()
+                self._push_one_ups()
 
         elif cmd == "Bounced":
             if self._death_link_enabled and "DeathLink" in args.get("tags", []):
@@ -645,6 +666,8 @@ class FF2Context(CommonContext):
                 writer.write(f"POWERUPS_UNLOCKED {self._powerups_unlocked()}\n".encode())
                 writer.write(f"SHROOM_BOSS_FREE {int(self.legacy_boss_shroom)}\n".encode())
                 writer.write(f"FRENZY_LEVEL {self._frenzy_level()}\n".encode())
+                if self.one_ups_applied is not None:
+                    writer.write(f"ONE_UPS {self.one_ups_received} {self.one_ups_applied}\n".encode())
                 if self.level_shuffle:
                     writer.write((f"SHUFFLE {','.join(str(v) for v in self.level_shuffle[:60])}\n").encode())
                 await writer.drain()
@@ -730,6 +753,16 @@ class FF2Context(CommonContext):
             logger.info(f"[FF2] Check: Slot {level_id + 1} -> Content {content_lvl + 1} Stage {stage}")
             return
 
+        if line.startswith("ONE_UPS_APPLIED "):
+            try:
+                applied = int(line.split(" ", 1)[1])
+            except ValueError:
+                return
+            if self.one_ups_applied is None or applied > self.one_ups_applied:
+                self.one_ups_applied = applied
+                self._store_one_ups_applied()
+            return
+
         if line == "GOAL":
             self._send_goal()
             logger.info("[FF2] Boss defeated — goal sent!")
@@ -770,6 +803,18 @@ class FF2Context(CommonContext):
         self._send_native(f"POWERUPS_UNLOCKED {self._powerups_unlocked()}")
         self._send_native(f"SHROOM_BOSS_FREE {int(self.legacy_boss_shroom)}")
         self._send_native(f"FRENZY_LEVEL {self._frenzy_level()}")
+
+    def _push_one_ups(self) -> None:
+        if self.one_ups_applied is not None:
+            self._send_native(f"ONE_UPS {self.one_ups_received} {self.one_ups_applied}")
+
+    def _store_one_ups_applied(self) -> None:
+        if self._one_ups_key is None or self.one_ups_applied is None:
+            return
+        Utils.async_start(self.send_msgs([{
+            "cmd": "Set", "key": self._one_ups_key, "default": 0, "want_reply": False,
+            "operations": [{"operation": "max", "value": self.one_ups_applied}],
+        }]))
 
     def _push_shuffle(self) -> None:
         if not self.level_shuffle:

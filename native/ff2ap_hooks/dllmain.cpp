@@ -12,6 +12,7 @@
 #include "hooks/fullscreen.h"
 #include "hooks/powerup_gate.h"
 #include "hooks/frenzy_gate.h"
+#include "hooks/one_up.h"
 
 namespace {
 
@@ -30,6 +31,7 @@ DWORD WINAPI WorkerThread(LPVOID) {
     hooks::InstallFullscreen();
     hooks::InstallPowerupGate();
     hooks::InstallFrenzyGate();
+    hooks::InstallOneUp();
     ipc::Init();  // background connect/receive loop; never returns
     return 0;
 }

@@ -12,6 +12,7 @@ add_library(ff2ap_hooks SHARED
   hooks/fullscreen.cpp
   hooks/powerup_gate.cpp
   hooks/frenzy_gate.cpp
+  hooks/one_up.cpp
 )
 
 set_target_properties(ff2ap_hooks PROPERTIES PREFIX "")
