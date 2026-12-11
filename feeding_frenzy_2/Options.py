@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from Options import Toggle, Range, PerGameCommonOptions
+from Options import Choice, Toggle, Range, PerGameCommonOptions
 
 
 class DeathLink(Toggle):
@@ -32,6 +32,29 @@ class Frenzsanity(Toggle):
     display_name = "Frenzsanity"
 
 
+class PlayerFishRandomizer(Toggle):
+    """Each level has you play as a random one of the playable fish. The choice is fixed per
+    seed, so replaying a level gives you the same fish."""
+    display_name = "Player Fish Randomizer"
+
+
+class EnemyFishRandomizer(Choice):
+    """Replace each kind of enemy fish in a level with another. The choice is fixed per seed.
+    What you can eat at each growth stage does not change, only which fish fills each role.
+    Bosses, poison fish, golden fish, glow fish, jellyfish, bugs and pelicans are not affected.
+
+    Off: Vanilla fish.
+    Type: Each kind of fish becomes another kind from the same size tier.
+    Type And Size: Each kind of fish becomes any other kind, scaled to the size of the fish it
+    replaces. Expect tiny sharks and giant pufferfish."""
+    display_name = "Enemy Fish Randomizer"
+    option_off = 0
+    option_type = 1
+    option_type_and_size = 2
+    alias_false = 0  # unquoted "off" in a yaml is a boolean
+    default = 0
+
+
 @dataclass
 class FF2Options(PerGameCommonOptions):
     death_link:         DeathLink
@@ -39,3 +62,5 @@ class FF2Options(PerGameCommonOptions):
     level_shuffle:      LevelShuffle
     powerupsanity:      Powerupsanity
     frenzsanity:        Frenzsanity
+    player_fish_randomizer: PlayerFishRandomizer
+    enemy_fish_randomizer:  EnemyFishRandomizer

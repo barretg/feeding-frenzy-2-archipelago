@@ -104,6 +104,11 @@ class FF2World(World):
             self.level_shuffle: List[int] = [0] + indices + [59]
         else:
             self.level_shuffle: List[int] = list(range(60))
+        # The game derives every fish swap from this one number (see
+        # native/ff2ap_hooks/hooks/fish_randomizer.cpp), so it's all the server has to keep.
+        self.fish_seed: int = 0
+        if self.options.player_fish_randomizer or self.options.enemy_fish_randomizer:
+            self.fish_seed = self.random.getrandbits(32)
 
     def create_item(self, name: str) -> FF2Item:
         data = ITEM_TABLE[name]
@@ -228,4 +233,8 @@ class FF2World(World):
         }
         if self.options.level_shuffle:
             data["level_shuffle"] = self.level_shuffle
+        if self.options.player_fish_randomizer or self.options.enemy_fish_randomizer:
+            data["player_fish_randomizer"] = bool(self.options.player_fish_randomizer.value)
+            data["enemy_fish_randomizer"] = int(self.options.enemy_fish_randomizer.value)
+            data["fish_seed"] = self.fish_seed
         return data

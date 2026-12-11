@@ -13,6 +13,13 @@
 ## Options
 * `death_link` — When you lose a life, everyone loses a life (and vice versa).
 * `level_shuffle` — Randomize which level's content appears at each map slot.
+* `player_fish_randomizer`: Play each level as a random one of the playable fish.
+* `enemy_fish_randomizer`: Replace each kind of enemy fish in a level with another.
+  * `off`: Vanilla fish.
+  * `type`: Another kind from the same size tier.
+  * `type_and_size`: Any other kind, scaled to the size of the fish it replaces.
+
+Both fish randomizers are fixed per seed, and neither changes what you can eat at each growth stage. Bosses, poison fish, golden fish, glow fish, jellyfish, bugs and pelicans stay vanilla.
 
 ## Setup
 Install as you would any other apworld (put it in `custom_worlds`, or double click to install automatically), generate template yamls to get the yaml file if needed, have your host generate/host the game, and then do the following:

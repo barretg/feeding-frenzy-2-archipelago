@@ -509,6 +509,9 @@ class FF2Context(CommonContext):
         self.frenzsanity:   bool = False
         # seeds generated before boss levels required the Shrink Shroom in logic
         self.legacy_boss_shroom: bool = False
+        self.player_fish_randomizer: bool = False
+        self.enemy_fish_randomizer:  int  = 0  # Options.EnemyFishRandomizer value
+        self.fish_seed:              int  = 0
 
         # native hook IPC (ff2ap_hooks.dll) — all game-memory access happens there now
         self._native_server:  Optional[asyncio.AbstractServer] = None
@@ -549,6 +552,10 @@ class FF2Context(CommonContext):
             self.frenzsanity   = bool(slot_data.get("frenzsanity", False))
             self.legacy_boss_shroom = not slot_data.get("boss_shroom_logic", False)
             self._push_powerup_state()
+            self.player_fish_randomizer = bool(slot_data.get("player_fish_randomizer", False))
+            self.enemy_fish_randomizer  = int(slot_data.get("enemy_fish_randomizer", 0))
+            self.fish_seed              = int(slot_data.get("fish_seed", 0))
+            self._send_native(self._fish_randomizer_line())
             key = f"ff2_one_ups_applied_{self.team}_{self.slot}"
             if key != self._one_ups_key:
                 self._one_ups_key = key
@@ -666,6 +673,7 @@ class FF2Context(CommonContext):
                 writer.write(f"POWERUPS_UNLOCKED {self._powerups_unlocked()}\n".encode())
                 writer.write(f"SHROOM_BOSS_FREE {int(self.legacy_boss_shroom)}\n".encode())
                 writer.write(f"FRENZY_LEVEL {self._frenzy_level()}\n".encode())
+                writer.write(f"{self._fish_randomizer_line()}\n".encode())
                 if self.one_ups_applied is not None:
                     writer.write(f"ONE_UPS {self.one_ups_received} {self.one_ups_applied}\n".encode())
                 if self.level_shuffle:
@@ -803,6 +811,10 @@ class FF2Context(CommonContext):
         self._send_native(f"POWERUPS_UNLOCKED {self._powerups_unlocked()}")
         self._send_native(f"SHROOM_BOSS_FREE {int(self.legacy_boss_shroom)}")
         self._send_native(f"FRENZY_LEVEL {self._frenzy_level()}")
+
+    def _fish_randomizer_line(self) -> str:
+        return (f"FISH_RANDOMIZER {int(self.player_fish_randomizer)} "
+                f"{self.enemy_fish_randomizer} {self.fish_seed}")
 
     def _push_one_ups(self) -> None:
         if self.one_ups_applied is not None:

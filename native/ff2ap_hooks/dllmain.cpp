@@ -13,6 +13,7 @@
 #include "hooks/powerup_gate.h"
 #include "hooks/frenzy_gate.h"
 #include "hooks/one_up.h"
+#include "hooks/fish_randomizer.h"
 
 namespace {
 
@@ -32,6 +33,7 @@ DWORD WINAPI WorkerThread(LPVOID) {
     hooks::InstallPowerupGate();
     hooks::InstallFrenzyGate();
     hooks::InstallOneUp();
+    hooks::InstallFishRandomizer();
     ipc::Init();  // background connect/receive loop; never returns
     return 0;
 }
